@@ -18,7 +18,7 @@ export interface TheaterConcept {
 }
 const VOICES = [
   ['alloy', 'Alloy'],
-  ['male', 'Onyx'],
+  ['male', 'Cedar'],
   ['woman', 'Coral'],
 ] as const;
 const TITLE_SCENE = -1;

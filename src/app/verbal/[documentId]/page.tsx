@@ -9,7 +9,7 @@ import { BackLink, Icon, stagger } from '@/components/ui';
 const VOICES = [
   { id: 'alloy', label: 'Alloy (AI voice)' },
 
-  { id: 'male', label: 'Onyx (AI voice)' },
+  { id: 'male', label: 'Cedar (AI voice)' },
   { id: 'woman', label: 'Coral (AI voice)' },
 ];
 

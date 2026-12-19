@@ -1,32 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { ai } from '@/lib/ai';
+import { generateRealtimeSpeech } from '@/lib/realtime-speech';
+
+export const runtime = 'nodejs';
 export const maxDuration = 60;
+
 export async function POST(request: NextRequest) {
+  const body = await request.json().catch(() => null);
+  const { text, voiceId, style } = body ?? {};
+  if (typeof text !== 'string' || !text.trim() || text.length > 4096) {
+    return NextResponse.json(
+      { error: 'Speech requires between 1 and 4,096 characters.' },
+      { status: 400 },
+    );
+  }
+
   try {
-    const { text, voiceId, style } = await request.json();
-    if (typeof text !== 'string' || !text.trim() || text.length > 4096)
-      return NextResponse.json(
-        { error: 'Speech requires between 1 and 4,096 characters.' },
-        { status: 400 },
-      );
-    const voice =
-      voiceId === 'woman' ? 'coral' : voiceId === 'male' ? 'onyx' : 'alloy';
-    const model = process.env.OPENAI_TTS_MODEL || 'gpt-4o-mini-tts';
-    const response = await ai.audio.speech.create({
-      model,
-      voice,
-      input: text,
-      response_format: 'mp3',
-      // Only gpt-4o-* speech models accept delivery instructions.
-      ...(style === 'story' && model.startsWith('gpt-4o')
-        ? {
-            instructions:
-              'Deliver like a deadpan stand-up comic reading a set list of absurd one-liners. Dry, confident, quick. A tiny pause before each punchline; never laugh at your own jokes.',
-          }
-        : {}),
-    });
-    return new NextResponse(response.body, {
-      headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' },
+    if (!process.env.OPENAI_API_KEY) throw new Error('Missing OPENAI_API_KEY.');
+    const wav = await generateRealtimeSpeech(
+      { text, voiceId, style, signal: request.signal },
+      {
+        apiKey: process.env.OPENAI_API_KEY,
+        model: process.env.OPENAI_REALTIME_TTS_MODEL,
+      },
+    );
+    return new NextResponse(new Uint8Array(wav), {
+      headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store' },
     });
   } catch (error) {
     console.error('Speech generation failed:', error);

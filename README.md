@@ -57,7 +57,7 @@ The initial schema is [db/001_mnemo.sql](db/001_mnemo.sql); [db/002_powerpoint_f
 
 All text routes share `AI_TEXT_OPTIONS` from `src/lib/ai.ts`: document generation, concept maps, supplemental questions, workbench content and evaluation, chat, memory riffs, and streaming voice conversation text. Luna uses `reasoning_effort: 'none'` to preserve fast non-reasoning generation and support the existing sampling settings. Output budgets use `max_completion_tokens`. JSON responses and streaming remain on the Chat Completions endpoint.
 
-Speech synthesis and transcription retain their separate `OPENAI_TTS_MODEL` and `OPENAI_TRANSCRIBE_MODEL` settings. Changing the text model does not change those audio models. Restart the local server after changing `.env.local`; update `OPENAI_MODEL` in the Vercel environment and redeploy for hosted instances.
+Narration and verbal-study playback use `gpt-realtime-2.1-mini` through the Realtime API. Override it with `OPENAI_REALTIME_TTS_MODEL` only for a compatible Realtime audio model; the old `OPENAI_TTS_MODEL` setting is no longer read. Recorded speech remains separately configurable through `OPENAI_TRANSCRIBE_MODEL`. Changing the text model does not change those audio models. Restart the local server after changing `.env.local`; update `OPENAI_MODEL` in the Vercel environment and redeploy for hosted instances.
 
 See the [GPT-6 Luna model documentation](https://developers.openai.com/api/docs/models/gpt-6-luna) and [GPT-6 migration guidance](https://developers.openai.com/api/docs/guides/latest-model#migration-quickstart) for parameter compatibility.
 
