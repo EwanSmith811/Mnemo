@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react';
 import { Icon } from './ui';
 import { Wordmark } from './Logo';
 
-export const STUDY_TOOLS = [
+const STUDY_TOOLS = [
   ['documents', 'Overview'],
   ['learn', 'Walkthrough'],
   ['flashcards', 'Flashcards'],

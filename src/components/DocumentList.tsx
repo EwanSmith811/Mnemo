@@ -47,9 +47,6 @@ export default function DocumentList({
               <span className="file-type mono">
                 {doc.part_count > 1 ? `${doc.part_count} decks` : doc.file_type}
               </span>
-              <span className="chip">
-                {doc.study_mode === 'nursing' ? 'Nursing' : 'Engineering'}
-              </span>
             </div>
             <h3>
               {doc.part_count > 1

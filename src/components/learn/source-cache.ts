@@ -7,7 +7,7 @@ import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
  * PDF on the server) are drawn with pdf.js; PPTX decks go to the isolated
  * viewer frame.
  */
-export type Source =
+type Source =
   { kind: 'pdf'; data: ArrayBuffer } | { kind: 'deck'; data: ArrayBuffer };
 
 const sources = new Map<string, Promise<Source>>();

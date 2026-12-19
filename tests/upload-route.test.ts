@@ -28,10 +28,10 @@ test('duplicate upload routes reuse existing documents or reject in-progress wor
   const bytes = await readFile(
     new URL('./fixtures/lecture.pps', import.meta.url),
   );
-  const request = (stream = false) => {
+  const request = (stream = false, mode?: string) => {
     const form = new FormData();
     form.append('file', new Blob([bytes]), 'renamed.pps');
-    form.append('studyMode', 'engineers');
+    if (mode) form.append('studyMode', mode);
     return new NextRequest('http://localhost/api/upload', {
       method: 'POST',
       body: form,
@@ -57,6 +57,10 @@ test('duplicate upload routes reuse existing documents or reject in-progress wor
     kind: 'existing' as const,
     document: existing,
   }));
+  const retired = await POST(request(false, 'nursing'));
+  assert.equal(retired.status, 400);
+  assert.match((await retired.json()).error, /no longer available/);
+  assert.equal(claim.mock.callCount(), 0);
   const json = await POST(request());
   assert.equal(json.status, 200);
   assert.deepEqual(await json.json(), {
@@ -66,7 +70,7 @@ test('duplicate upload routes reuse existing documents or reject in-progress wor
     reused: true,
   });
   const streamed = await readUploadProgress(
-    await POST(request(true)),
+    await POST(request(true, 'engineers')),
     () => {},
   );
   assert.equal(streamed.document_id, existing.document_id);

@@ -2,7 +2,6 @@ export interface Document {
   id: string;
   filename: string;
   file_type: import('@/lib/document-formats').DocumentFileType;
-  study_mode: StudyMode;
   file_size_bytes: number | null;
   extracted_text_length: number | null;
   flashcard_count: number;
@@ -30,8 +29,10 @@ export interface Flashcard {
   created_at: string;
 }
 
+// Retained for deduplication against existing stored study sets.
 export type StudyMode = 'nursing' | 'engineers';
 
+// The retired question type is read only for existing quizzes.
 export type QuestionType =
   'mcq' | 'multiple_select' | 'short_answer' | 'nclex' | 'engineering';
 
@@ -111,7 +112,7 @@ export interface ConceptNode {
   group: string;
 }
 
-export interface ConceptEdge {
+interface ConceptEdge {
   source: string;
   target: string;
   relationship: string;
@@ -132,7 +133,7 @@ export interface ConceptGraphRow {
 
 // ── Workbench types ───────────────────────────────────────────────
 
-export interface FadedBlank {
+interface FadedBlank {
   textBefore: string;
   answer: string;
   textAfter: string;
@@ -146,13 +147,13 @@ export interface InquiryQuestion {
   briefSection: string; // which <h3> section contains the answer
 }
 
-export interface GlossaryEntry {
+interface GlossaryEntry {
   term: string;
   definition: string;
   context: string; // example sentence using the term
 }
 
-export interface EngineeringProblem {
+interface EngineeringProblem {
   problem: string;
   givenData: string[];
   answer: number;
@@ -161,7 +162,7 @@ export interface EngineeringProblem {
   solutionSteps: string[];
 }
 
-export interface NclexQuestion {
+interface SavedChoiceQuestion {
   scenario: string;
   question: string;
   choices: string[];
@@ -173,13 +174,13 @@ export interface WorkbenchContent {
   id: string;
   document_id: string;
   group_name: string;
-  study_mode?: StudyMode;
   brief_html: string;
   inquiry_questions: InquiryQuestion[];
   application_questions?: InquiryQuestion[];
   faded_blanks: FadedBlank[];
   engineering_problems: EngineeringProblem[];
-  nclex_questions: NclexQuestion[];
+  /** Saved questions only; new lessons no longer generate them. */
+  nclex_questions?: SavedChoiceQuestion[];
   glossary: GlossaryEntry[];
   node_ids: string[];
   required_node_ids: string[];

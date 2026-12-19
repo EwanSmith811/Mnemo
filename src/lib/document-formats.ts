@@ -1,10 +1,4 @@
-export const DOCUMENT_EXTENSIONS = [
-  'pdf',
-  'pptx',
-  'ppt',
-  'pps',
-  'ppsx',
-] as const;
+const DOCUMENT_EXTENSIONS = ['pdf', 'pptx', 'ppt', 'pps', 'ppsx'] as const;
 export type DocumentFileType = (typeof DOCUMENT_EXTENSIONS)[number];
 export const DOCUMENT_ACCEPT = DOCUMENT_EXTENSIONS.map(
   (type) => `.${type}`,

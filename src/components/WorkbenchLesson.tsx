@@ -138,23 +138,22 @@ export default function WorkbenchLesson({
         className="lesson-prose"
         dangerouslySetInnerHTML={{ __html: safeStudyHtml(content.brief_html) }}
       />
-      {content.study_mode === 'engineers' &&
-        content.engineering_problems[0] && (
-          <section className="lesson-example">
-            <h3>Follow a worked example</h3>
-            <p>{content.engineering_problems[0].problem}</p>
-            <ol>
-              {content.engineering_problems[0].solutionSteps.map((s, i) => (
-                <li key={i}>{s}</li>
-              ))}
-            </ol>
-            <p>
-              <strong>Result:</strong> {content.engineering_problems[0].answer}{' '}
-              {content.engineering_problems[0].unit}
-            </p>
-            <p>Before moving on, explain why each step is needed.</p>
-          </section>
-        )}
+      {content.engineering_problems[0] && (
+        <section className="lesson-example">
+          <h3>Follow a worked example</h3>
+          <p>{content.engineering_problems[0].problem}</p>
+          <ol>
+            {content.engineering_problems[0].solutionSteps.map((s, i) => (
+              <li key={i}>{s}</li>
+            ))}
+          </ol>
+          <p>
+            <strong>Result:</strong> {content.engineering_problems[0].answer}{' '}
+            {content.engineering_problems[0].unit}
+          </p>
+          <p>Before moving on, explain why each step is needed.</p>
+        </section>
+      )}
       {content.glossary.length > 0 && (
         <details className="lesson-glossary">
           <summary>Key terms ({content.glossary.length})</summary>
@@ -186,11 +185,7 @@ export default function WorkbenchLesson({
               'A focused learning session, built from your document.'}
           </p>
         </div>
-        <span>
-          {content?.study_mode === 'nursing'
-            ? 'Clinical reasoning'
-            : 'Concepts & problem solving'}
-        </span>
+        <span>Concepts &amp; problem solving</span>
       </header>
       {loading ? (
         <section className="workbench-loading" role="status">

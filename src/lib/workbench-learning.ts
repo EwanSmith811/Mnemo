@@ -110,35 +110,34 @@ export function practiceItems(content: WorkbenchContent): PracticeItem[] {
   const transfer = (content.application_questions ?? [])
     .slice(0, 2)
     .map((q, i) => explain(q, i, 'apply'));
-  const numeric: PracticeItem[] =
-    content.study_mode === 'engineers'
-      ? content.engineering_problems.slice(1, 3).map((p, i) => ({
-          id: `numeric-${i}`,
-          phase: 'apply',
-          kind: 'numeric',
-          prompt: p.problem,
-          ideal: `${p.answer} ${p.unit}\n${p.solutionSteps.join('\n')}`,
-          hints: p.givenData,
-          numericAnswer: p.answer,
-          tolerance: p.tolerance,
-          unit: p.unit,
-        }))
-      : [];
-  const clinical: PracticeItem[] =
-    content.study_mode === 'nursing'
-      ? content.nclex_questions.slice(0, 3).map((q, i) => ({
-          id: `clinical-${i}`,
-          phase: 'apply',
-          kind: 'choice',
-          prompt: `${q.scenario}\n\n${q.question}`,
-          ideal: q.rationale,
-          hints: [],
-          choices: q.choices,
-          correctIndex: q.correct_answer,
-        }))
-      : [];
+  const numeric: PracticeItem[] = content.engineering_problems
+    .slice(1, 3)
+    .map((p, i) => ({
+      id: `numeric-${i}`,
+      phase: 'apply',
+      kind: 'numeric',
+      prompt: p.problem,
+      ideal: `${p.answer} ${p.unit}\n${p.solutionSteps.join('\n')}`,
+      hints: p.givenData,
+      numericAnswer: p.answer,
+      tolerance: p.tolerance,
+      unit: p.unit,
+    }));
+  // Preserve question IDs for in-progress sessions created before this mode was removed.
+  const savedChoices: PracticeItem[] = (content.nclex_questions ?? [])
+    .slice(0, 3)
+    .map((q, i) => ({
+      id: `clinical-${i}`,
+      phase: 'apply',
+      kind: 'choice',
+      prompt: `${q.scenario}\n\n${q.question}`,
+      ideal: q.rationale,
+      hints: [],
+      choices: q.choices,
+      correctIndex: q.correct_answer,
+    }));
   const blanks: PracticeItem[] =
-    transfer.length || numeric.length || clinical.length
+    transfer.length || numeric.length || savedChoices.length
       ? []
       : content.faded_blanks.slice(0, 2).map((b, i) => ({
           id: `blank-${i}`,
@@ -148,7 +147,7 @@ export function practiceItems(content: WorkbenchContent): PracticeItem[] {
           ideal: b.answer,
           hints: [],
         }));
-  return [...recall, ...transfer, ...numeric, ...clinical, ...blanks];
+  return [...recall, ...transfer, ...numeric, ...savedChoices, ...blanks];
 }
 export function newLearningState(items: PracticeItem[]): LearningState {
   return {

@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { sanitizeGeneratedQuizQuestions } from '../src/lib/generate-content';
 import { gradeAnswer, normalizeAnswer } from '../src/lib/quiz-grading';
 
 const base = {
@@ -41,4 +42,21 @@ test('choice questions require the exact selection', () => {
   assert.ok(gradeAnswer(multi, { ...answer, selected_answers: [2, 0] }));
   assert.ok(!gradeAnswer(multi, { ...answer, selected_answers: [0] }));
   assert.ok(!gradeAnswer(multi, { ...answer, selected_answers: [0, 1, 2] }));
+});
+
+test('saved retired quiz questions still grade, but new generation discards them', () => {
+  const retired = {
+    ...base,
+    question: 'A previously saved question',
+    question_type: 'nclex' as const,
+    choices: ['A', 'B', 'C', 'D'],
+    explanation: 'Existing explanation',
+    answer_unit: '',
+  };
+  assert.ok(gradeAnswer(retired, { ...answer, selected_answer: 1 }));
+  const ordinary = { ...retired, question_type: 'mcq' as const };
+  const questions = sanitizeGeneratedQuizQuestions([retired, ordinary]);
+  assert.equal(questions.length, 1);
+  assert.equal(questions[0].question_type, 'mcq');
+  assert.equal(questions[0].choices[questions[0].correct_answer], 'B');
 });

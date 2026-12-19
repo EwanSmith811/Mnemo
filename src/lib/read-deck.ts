@@ -27,7 +27,7 @@ export async function readDeck(
 ): Promise<Deck | NextResponse> {
   if (!(file instanceof File))
     return NextResponse.json(
-      { error: 'Choose a file and study focus.' },
+      { error: 'Choose a PDF or PowerPoint file.' },
       { status: 400 },
     );
   if (!file.size || file.size > MAX_SIZE)

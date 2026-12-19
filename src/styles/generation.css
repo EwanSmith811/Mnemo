@@ -116,23 +116,6 @@
   letter-spacing: -0.03em;
 }
 
-.generation-word {
-  display: inline-block;
-  overflow: hidden;
-  vertical-align: top;
-  padding-bottom: 0.08em;
-  margin-bottom: -0.08em;
-}
-.generation-word > span {
-  display: inline-block;
-  animation: word-up 0.9s var(--ease-out) both;
-}
-@keyframes word-up {
-  from {
-    transform: translateY(105%) rotate(4deg);
-    opacity: 0;
-  }
-}
 .generation-detail {
   max-width: 48ch;
   color: var(--gen-ink-2);

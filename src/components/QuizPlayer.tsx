@@ -3,14 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { QuizAnswer, QuizQuestion, QuestionType } from '@/types';
 import { gradeAnswer } from '@/lib/quiz-grading';
-import NclexRationaleCard from './NclexRationaleCard';
 import { Icon } from './ui';
 
 export const TYPE_LABELS: Record<QuestionType, string> = {
   mcq: 'Multiple choice',
   multiple_select: 'Select all that apply',
   short_answer: 'Short answer',
-  nclex: 'NCLEX style',
+  nclex: 'Multiple choice',
   engineering: 'Calculation',
 };
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -320,12 +319,7 @@ export default function QuizPlayer({
               </strong>
             </p>
           )}
-          {question.explanation &&
-            (type === 'nclex' ? (
-              <NclexRationaleCard text={question.explanation} />
-            ) : (
-              <p>{question.explanation}</p>
-            ))}
+          {question.explanation && <p>{question.explanation}</p>}
           {error && (
             <p className="form-error" role="alert">
               {error}

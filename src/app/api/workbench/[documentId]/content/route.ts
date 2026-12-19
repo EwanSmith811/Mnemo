@@ -3,262 +3,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { database } from '@/lib/database';
 import { ai, AI_TEXT_OPTIONS } from '@/lib/ai';
 import {
-  compileNclexReferencePacket,
-  getNclexExplanationFormatInstructions,
-  getNclexQualityChecklist,
-  getNclexStemStyleInstructions,
-} from '@/lib/nclex-guidance';
-import {
-  questionLeaksCorrectAnswer,
-  shuffleSingleAnswerChoices,
-} from '@/lib/nclex-utils';
-import type { NclexQuestion, StudyMode } from '@/types';
-import {
   validGroup,
   workbenchGroups,
   topicContext,
 } from '@/lib/workbench-learning';
-
-function compactGuidance(text: string, maxChars = 2200) {
-  return text.length <= maxChars ? text : `${text.slice(0, maxChars)}...`;
-}
-
-function looksLikeBinaryOppositeOptions(choices: string[]) {
-  const normalized = choices.map((choice) => choice.trim().toLowerCase());
-  const oppositePatterns = [
-    ['increase', 'decrease'],
-    ['higher', 'lower'],
-    ['more', 'less'],
-    ['raise', 'lower'],
-    ['up', 'down'],
-  ];
-
-  return oppositePatterns.some(([a, b]) => {
-    const aMatches = normalized.filter((choice) => choice.includes(a)).length;
-    const bMatches = normalized.filter((choice) => choice.includes(b)).length;
-    return aMatches >= 2 && bMatches >= 2;
-  });
-}
-
-function hasClinicalContext(text: string) {
-  const normalized = text.toLowerCase();
-  return [
-    'client',
-    'patient',
-    'nurse',
-    'assessment',
-    'findings',
-    'reports',
-    'vital signs',
-    'admitted',
-    'postoperative',
-    'provider',
-    'history',
-    'symptom',
-    'priority',
-    'delegat',
-  ].some((marker) => normalized.includes(marker));
-}
-
-function isValidNclexQuestion(question: NclexQuestion) {
-  return (
-    typeof question.scenario === 'string' &&
-    typeof question.question === 'string' &&
-    Array.isArray(question.choices) &&
-    question.choices.length === 4 &&
-    Number.isInteger(question.correct_answer) &&
-    question.choices.every(
-      (choice) => typeof choice === 'string' && !!choice.trim(),
-    ) &&
-    question.correct_answer >= 0 &&
-    question.correct_answer <= 3 &&
-    typeof question.rationale === 'string'
-  );
-}
-
-function isStrongNclexQuestion(question: NclexQuestion) {
-  return (
-    isValidNclexQuestion(question) &&
-    hasClinicalContext(`${question.scenario} ${question.question}`) &&
-    !looksLikeBinaryOppositeOptions(question.choices) &&
-    !questionLeaksCorrectAnswer(
-      question.question,
-      question.choices[question.correct_answer] || '',
-      question.scenario,
-    ) &&
-    new Set(question.choices.map((choice) => choice.trim().toLowerCase()))
-      .size === 4
-  );
-}
-
-function randomizeNclexQuestion(question: NclexQuestion) {
-  return shuffleSingleAnswerChoices(question, 'rationale');
-}
-
-async function generateSupplementalNclexQuestions(
-  groupName: string,
-  conceptList: string,
-  docContext: string,
-  missingCount: number,
-  existingQuestions: NclexQuestion[],
-  nursingPacketText: string,
-): Promise<NclexQuestion[]> {
-  const avoidList = existingQuestions
-    .map((q, index) => `${index + 1}. ${q.question}`)
-    .join('\n');
-
-  try {
-    const response = await ai.chat.completions.create({
-      ...AI_TEXT_OPTIONS,
-      messages: [
-        {
-          role: 'system',
-          content: `You create only NCLEX-style questions and return valid JSON.
-
-Return exactly this format:
-{
-  "questions": [
-    {
-      "scenario": "Brief patient scenario or care setting context.",
-      "question": "An NCLEX-style question asking for the best nursing action.",
-      "choices": ["Option A", "Option B", "Option C", "Option D"],
-      "correct_answer": 1,
-      "rationale": "Best answer: ... Wrong options: A) ... B) ... C) ... D) ... Rule: ..."
-    }
-  ]
-}
-
-Rules:
-- Generate exactly ${missingCount} new NCLEX-style questions
-- Each must be single-best-answer with exactly 4 choices
-- Use nursing-specific terminology and plausible distractors
-- Include concrete client context without revealing the answer
-- Test clinical judgment, prioritization, teaching, follow-up, or delegation rather than simple recall
-- Keep most items focused on the best nursing action, but include some alternate stem styles such as need for further teaching, requires immediate follow-up, or evaluation of outcomes
-- Do not use increase/decrease style opposite pairs as the main choice structure
-- Do not restate the diagnosis, teaching point, or intervention from the correct option inside the stem
-- Spread correct answers across A, B, C, and D instead of clustering them
-- Stem-style guidance:
-${getNclexStemStyleInstructions()}
-- ${getNclexExplanationFormatInstructions().replace('explanation', 'rationale')}
-- Follow this curated guidance:
-${compactGuidance(nursingPacketText)}
-- Do not repeat or closely paraphrase any existing questions
-- Respond only with JSON`,
-        },
-        {
-          role: 'user',
-          content: `Concept group: "${groupName}"
-
-Concepts:
-${conceptList}
-
-${docContext ? `Document context:\n${docContext.slice(0, 5000)}\n\n` : ''}Existing questions to avoid:
-${avoidList || 'None'}`,
-        },
-      ],
-      response_format: { type: 'json_object' },
-      temperature: 0.7,
-      max_completion_tokens: 3000,
-    });
-
-    const content = response.choices[0]?.message?.content;
-    if (!content) {
-      return [];
-    }
-
-    const parsed = JSON.parse(content) as { questions?: NclexQuestion[] };
-    return (Array.isArray(parsed.questions) ? parsed.questions : [])
-      .filter(isStrongNclexQuestion)
-      .map(randomizeNclexQuestion);
-  } catch (error) {
-    console.error('Workbench supplemental NCLEX generation failed:', error);
-    return [];
-  }
-}
-
-async function refineNclexQuestions(
-  questions: NclexQuestion[],
-  groupName: string,
-  conceptList: string,
-  docContext: string,
-  nursingPacketText: string,
-): Promise<NclexQuestion[]> {
-  if (questions.length === 0) {
-    return [];
-  }
-
-  try {
-    const response = await ai.chat.completions.create({
-      ...AI_TEXT_OPTIONS,
-      messages: [
-        {
-          role: 'system',
-          content: `You are an NCLEX-RN item editor. Rewrite these NCLEX questions to improve quality while staying aligned to the concept group and uploaded document.
-
-Return JSON:
-{
-  "questions": [
-    {
-      "scenario": "Brief patient scenario or care setting context.",
-      "question": "An NCLEX-style question asking for the best nursing action.",
-      "choices": ["Option A", "Option B", "Option C", "Option D"],
-      "correct_answer": 1,
-      "rationale": "Best answer: ... Wrong options: A) ... B) ... C) ... D) ... Rule: ..."
-    }
-  ]
-}
-
-Quality checklist:
-${getNclexQualityChecklist()}
-
-Guidance:
-${compactGuidance(nursingPacketText, 1600)}
-
-Rules:
-- Keep the same number of questions
-- Use nursing-specific wording and less obvious distractors
-- Keep one clearly best answer
-- Add clinical context if the question is too abstract
-- Replace opposite-pair options with four distinct plausible nursing actions
-- Make the rationale explain both the best answer and the wrong options
-- Keep most items action-focused, but vary some stems with further teaching, follow-up, delegation, or evaluation wording
-- Remove any stem that gives away the answer by repeating the diagnosis or key intervention from the correct option
-- Stem-style guidance:
-${getNclexStemStyleInstructions()}
- - Return only revised questions in JSON.`,
-        },
-        {
-          role: 'user',
-          content: `Concept group: "${groupName}"
-
-Concepts:
-${conceptList}
-
-${docContext ? `Document context:\n${docContext.slice(0, 4000)}\n\n` : ''}Improve these NCLEX questions:
-${JSON.stringify(questions)}`,
-        },
-      ],
-      response_format: { type: 'json_object' },
-      temperature: 0.4,
-      max_completion_tokens: 4500,
-    });
-
-    const content = response.choices[0]?.message?.content;
-    if (!content) {
-      return questions;
-    }
-
-    const parsed = JSON.parse(content) as { questions?: NclexQuestion[] };
-    const refined = Array.isArray(parsed.questions)
-      ? parsed.questions
-      : questions;
-    return refined.filter(isStrongNclexQuestion).map(randomizeNclexQuestion);
-  } catch (error) {
-    console.error('Workbench NCLEX refinement failed, falling back:', error);
-    return questions;
-  }
-}
 
 // GET — fetch or generate workbench content for a group
 async function prepareLesson(
@@ -278,7 +26,7 @@ async function prepareLesson(
 
     const { data: doc } = await database
       .from('documents')
-      .select('content, filename, study_mode')
+      .select('content, filename')
       .eq('id', documentId)
       .maybeSingle();
 
@@ -287,7 +35,6 @@ async function prepareLesson(
         { error: 'Document not found.' },
         { status: 404 },
       );
-    const studyMode = (doc?.study_mode ?? 'engineers') as StudyMode;
 
     const { data: existing } = await database
       .from('workbench_content')
@@ -297,7 +44,7 @@ async function prepareLesson(
       .maybeSingle();
 
     if (existing) {
-      return NextResponse.json({ ...existing, study_mode: studyMode });
+      return NextResponse.json(existing);
     }
 
     const { data: graph } = await database
@@ -329,10 +76,6 @@ async function prepareLesson(
     const conceptList = groupNodes
       .map((n) => `- "${n.label}": ${n.definition}`)
       .join('\n');
-    const nursingPacket =
-      studyMode === 'nursing' ? compileNclexReferencePacket(docContext) : null;
-    const nursingPacketText = nursingPacket?.packetText ?? '';
-
     const response = await ai.chat.completions.create({
       ...AI_TEXT_OPTIONS,
       messages: [
@@ -375,15 +118,6 @@ You MUST respond with valid JSON in exactly this format:
       "solutionSteps": ["Step 1: ...", "Step 2: ...", "Step 3: ..."]
     }
   ],
-  "nclex_questions": [
-    {
-      "scenario": "Brief patient scenario or care setting context.",
-      "question": "An NCLEX-style question asking for the best nursing action.",
-      "choices": ["Option A", "Option B", "Option C", "Option D"],
-      "correct_answer": 1,
-      "rationale": "Best answer: ... Wrong options: A) ... B) ... C) ... D) ... Rule: ..."
-    }
-  ],
   "requiredConcepts": ["concept label 1", "concept label 2"],
   "optionalConcepts": ["concept label 3"]
 }
@@ -398,26 +132,13 @@ Rules:
 - Application questions must use a new situation, compare related concepts, or predict what fails when assumptions change. Include the essential reasoning in idealAnswer. Never require unsupported outside knowledge.
 - Hints should guide reasoning without giving away the answer.
 - Include all facts needed for practice in the brief. Keep examples and explanations aligned to the uploaded source.
-- engineering_problems: If study mode is "engineers", generate 2-3 quantitative problems when concepts are quantitative. Otherwise set to [].
-- nclex_questions: If study mode is "nursing", generate at least 5 NCLEX-style questions. Otherwise set to [].
-  - Use client-centered nursing language
-  - Keep one best answer with plausible distractors
-  - Include concrete clinical context in the scenario or stem
-  - Keep most questions focused on the best nursing action or priority action, but include some alternate stems such as need for further teaching, immediate follow-up, delegation, reassessment, or expected outcome
-  - Answer choices must be four distinct plausible nursing actions or interpretations, not binary increase/decrease style opposites
-  - Do not reveal the answer by repeating the diagnosis, intervention, or teaching point from the correct option in the scenario or stem
-  - Spread correct answers across A, B, C, and D instead of clustering them
-  - Make rationales explain why the key is right and why the distractors are wrong
-  - Stem-style guidance:
-${getNclexStemStyleInstructions()}
-  - Follow this guidance:
-${nursingPacketText}
+- engineering_problems: Generate 2–3 quantitative problems if the source supports calculations; otherwise set to [].
 - Classify concepts as REQUIRED or OPTIONAL.
 - Respond ONLY with the JSON object.`,
         },
         {
           role: 'user',
-          content: `Generate group study content for the "${groupName}" concept group in ${studyMode} mode.
+          content: `Generate group study content for the "${groupName}" concept group.
 
 Concepts in this group:
 ${conceptList}
@@ -459,7 +180,6 @@ ${docContext ? `Document context (from "${doc?.filename}"):\n${docContext}` : ''
         tolerance: number;
         solutionSteps: string[];
       }[];
-      nclex_questions?: NclexQuestion[];
       requiredConcepts?: string[];
     };
 
@@ -558,45 +278,6 @@ ${docContext ? `Document context (from "${doc?.filename}"):\n${docContext}` : ''
         ? requiredNodeIds
         : groupNodes.map((n) => n.id);
 
-    let nclexQuestions = (
-      Array.isArray(parsed.nclex_questions) ? parsed.nclex_questions : []
-    )
-      .filter(isStrongNclexQuestion)
-      .map(randomizeNclexQuestion);
-
-    if (studyMode === 'nursing' && nclexQuestions.length < 5) {
-      const supplemental = await generateSupplementalNclexQuestions(
-        groupName,
-        conceptList,
-        docContext,
-        5 - nclexQuestions.length,
-        nclexQuestions,
-        nursingPacketText,
-      );
-      nclexQuestions = [...nclexQuestions, ...supplemental];
-    }
-
-    if (studyMode === 'nursing') {
-      nclexQuestions = await refineNclexQuestions(
-        nclexQuestions.slice(0, Math.max(5, nclexQuestions.length)),
-        groupName,
-        conceptList,
-        docContext,
-        nursingPacketText,
-      );
-      if (nclexQuestions.length < 5) {
-        const topOff = await generateSupplementalNclexQuestions(
-          groupName,
-          conceptList,
-          docContext,
-          5 - nclexQuestions.length,
-          nclexQuestions,
-          nursingPacketText,
-        );
-        nclexQuestions = [...nclexQuestions, ...topOff];
-      }
-    }
-
     const { data: saved, error: saveError } = await database
       .from('workbench_content')
       .insert({
@@ -607,7 +288,6 @@ ${docContext ? `Document context (from "${doc?.filename}"):\n${docContext}` : ''
         application_questions: applicationQuestions,
         faded_blanks: fadedBlanks,
         engineering_problems: engineeringProblems,
-        nclex_questions: studyMode === 'nursing' ? nclexQuestions : [],
         glossary,
         node_ids: groupNodes.map((n) => n.id),
         required_node_ids: finalRequired,
@@ -629,14 +309,14 @@ ${docContext ? `Document context (from "${doc?.filename}"):\n${docContext}` : ''
         }
 
         if (racedContent) {
-          return NextResponse.json({ ...racedContent, study_mode: studyMode });
+          return NextResponse.json(racedContent);
         }
       }
 
       throw saveError;
     }
 
-    return NextResponse.json({ ...saved, study_mode: studyMode });
+    return NextResponse.json(saved);
   } catch (error) {
     console.error('Workbench content error:', error);
     return NextResponse.json(

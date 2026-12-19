@@ -124,8 +124,7 @@ export default function DocumentPage() {
                 ? `${doc.part_count} decks`
                 : doc.file_type.toUpperCase()}
             </b>
-            {doc.study_mode === 'nursing' ? 'Nursing' : 'Engineering'} · Added{' '}
-            {new Date(doc.created_at).toLocaleDateString()}
+            Added {new Date(doc.created_at).toLocaleDateString()}
           </span>
           <h1 className="display rise" style={stagger(1)}>
             {name}

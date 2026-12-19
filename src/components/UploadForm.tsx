@@ -4,16 +4,11 @@ import { useRouter } from 'next/navigation';
 import GenerationScreen, { type GenerationState } from './GenerationScreen';
 import { Icon } from './ui';
 import { readUploadProgress } from '@/lib/upload-progress';
-import type { StudyMode } from '@/types';
 import { DOCUMENT_ACCEPT, getDocumentFileType } from '@/lib/document-formats';
 import { defaultSetName, MAX_DECKS } from '@/lib/upload-parts';
 import type { UploadPreview } from '@/lib/upload-progress';
 
 const MAX_SIZE = 4 * 1024 * 1024;
-const MODES = [
-  ['engineers', 'Engineering', 'Calculations, derivations and problem solving'],
-  ['nursing', 'Nursing', 'Clinical reasoning and NCLEX-style questions'],
-] as const;
 const INITIAL: GenerationState = {
   stage: 'uploading',
   ready: { graph: false, materials: false },
@@ -28,7 +23,6 @@ export default function UploadForm({
   onUploadComplete: () => void;
 }) {
   const router = useRouter();
-  const [mode, setMode] = useState<StudyMode>('engineers');
   const [files, setFiles] = useState<File[]>([]);
   const [name, setName] = useState('');
   const [dragging, setDragging] = useState(false);
@@ -115,7 +109,6 @@ export default function UploadForm({
     setProgress(INITIAL);
     setError('');
     const form = new FormData();
-    form.append('studyMode', mode);
     try {
       if (files.length === 1) form.append('file', files[0]);
       else {
@@ -184,26 +177,6 @@ export default function UploadForm({
           }}
         />
       )}
-      <fieldset disabled={busy} className="upload-step">
-        <legend>What are you studying?</legend>
-        <div className="mode-options">
-          {MODES.map(([value, name, description]) => (
-            <label key={value} className="mode-option">
-              <input
-                type="radio"
-                name="studyMode"
-                value={value}
-                checked={mode === value}
-                onChange={() => setMode(value)}
-              />
-              <span className="mode-radio" aria-hidden />
-              <strong>{name}</strong>
-              <small>{description}</small>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
       <div className="upload-step">
         <p className="upload-step-label">Add your decks</p>
         <div

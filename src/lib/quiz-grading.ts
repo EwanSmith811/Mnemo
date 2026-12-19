@@ -28,7 +28,7 @@ export function normalizeAnswer(text: string) {
     .trim();
 }
 
-export function parseNumber(text: string) {
+function parseNumber(text: string) {
   const match = text.replace(/,/g, '').match(/-?\d*\.?\d+(?:e[-+]?\d+)?/i);
   return match ? Number(match[0]) : NaN;
 }

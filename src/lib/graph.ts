@@ -65,7 +65,7 @@ export function normalizeGraph(value: unknown): ConceptGraph {
 
 export const NODE_WIDTH = 224;
 export const NODE_HEIGHT = 100;
-export interface PositionedNode extends ConceptNode {
+interface PositionedNode extends ConceptNode {
   x: number;
   y: number;
 }

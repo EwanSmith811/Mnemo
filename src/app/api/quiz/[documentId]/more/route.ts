@@ -35,7 +35,7 @@ export async function POST(
 
     const { data: doc } = await database
       .from('documents')
-      .select('content, filename, study_mode')
+      .select('content, filename')
       .eq('id', documentId)
       .maybeSingle();
 
@@ -47,20 +47,9 @@ export async function POST(
     }
 
     const docContext = doc.content ? doc.content.slice(0, 8000) : '';
-    const studyMode = doc.study_mode ?? 'engineers';
     const alreadyAsked = (existingQuestions as string[])
       .map((question, index) => `${index + 1}. ${question}`)
       .join('\n');
-
-    const specializedRules =
-      studyMode === 'nursing'
-        ? `- Include some "nclex" questions when they fit the material. NCLEX questions must be single-best-answer with 4 choices and a clinical rationale.
-- For non-NCLEX questions, set numeric_answer to null, answer_tolerance to null, and answer_unit to "".
-- For NCLEX questions, set correct_answer_text to "".
-- NCLEX distractors should feel plausible and nursing-specific.`
-        : `- Include some "engineering" questions when they fit the material. Engineering questions must be numeric free-response with numeric_answer, answer_tolerance, and answer_unit filled in.
-- For non-engineering questions, set numeric_answer to null, answer_tolerance to null, and answer_unit to "".
-- For engineering questions, set choices to [] and correct_answer_text to "".`;
 
     const response = await ai.chat.completions.create({
       ...AI_TEXT_OPTIONS,
@@ -91,16 +80,15 @@ You MUST respond with valid JSON in exactly this format:
 Rules:
 - Generate ${questionCount} NEW questions that are meaningfully different from the ones already asked.
 - Mix question types: roughly half mcq, some multiple_select, some short_answer.
-- You may also use the specialized question type for this document's mode: ${studyMode}.
+- Include numeric engineering questions only when the source supports calculations.
 - Do not repeat questions or ask essentially the same thing with different wording.
 - If you genuinely cannot generate ${questionCount} distinct questions, set "exhausted": true and return "questions": [].
 - CRITICAL - distribute single-answer correct answers across A(0), B(1), C(2), and D(3) instead of defaulting to index 0.
 - mcq: 4 choices, correct_answer is a 0-3 index.
 - multiple_select: 4 choices, correct_answers is an array with 2 or 3 indices, and there must always be at least 1 distractor.
 - short_answer: choices = [], correct_answer_text = short phrase 1-5 words, correct_answer = 0.
-- nclex: 4 choices, correct_answer is 0-3 index, correct_answers = [], correct_answer_text = "".
 - engineering: choices = [], correct_answer = 0, correct_answers = [], correct_answer_text = "", numeric_answer must be a number, answer_tolerance must be a number, answer_unit must be filled in.
-- ${specializedRules}
+- For non-engineering questions, set numeric_answer and answer_tolerance to null and answer_unit to "".
 - Every distractor should be plausible and non-obvious.
 - Respond ONLY with the JSON object.`,
         },

@@ -94,12 +94,15 @@ async function prepareUpload(
         { status: 503 },
       );
     const form = await request.formData();
-    const mode = form.get('studyMode');
-    if (mode !== 'nursing' && mode !== 'engineers')
+    const requestedMode = form.get('studyMode');
+    // Older engineering forms still work; the current form needs no mode.
+    const mode = 'engineers';
+    if (requestedMode !== null && requestedMode !== mode) {
       return NextResponse.json(
-        { error: 'Choose a file and study focus.' },
+        { error: 'This study mode is no longer available.' },
         { status: 400 },
       );
+    }
     const decks = form.has('parts')
       ? await readParts(form.get('parts'))
       : await readFile(form.get('file'), emit);
@@ -155,7 +158,7 @@ async function prepareUpload(
     // while persisting the finished result, never while waiting on generation.
     emit({ type: 'progress', stage: 'generating' });
     const [content, graph] = await Promise.all([
-      generateFlashcardsAndQuiz(text, set.filename, mode).then((content) => {
+      generateFlashcardsAndQuiz(text, set.filename).then((content) => {
         emit({ type: 'progress', stage: 'generating', ready: 'materials' });
         return content;
       }),

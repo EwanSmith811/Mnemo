@@ -22,13 +22,7 @@ async function load(documentId: string, group: string) {
     .maybeSingle();
   if (error) throw new Error('Could not load the lesson.');
   if (!content) return null;
-  const { data: doc, error: docError } = await database
-    .from('documents')
-    .select('study_mode')
-    .eq('id', documentId)
-    .single();
-  if (docError) throw new Error('Could not load the document.');
-  const items = practiceItems({ ...content, study_mode: doc.study_mode });
+  const items = practiceItems(content);
   if (!items.length)
     throw new Error(
       'This lesson has no practice questions. Try another topic.',

@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import type { QuizQuestion } from '@/types';
-import NclexRationaleCard from './NclexRationaleCard';
 import { TYPE_LABELS, type QuizScore } from './QuizPlayer';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -157,12 +156,7 @@ export default function ScoreDisplay({
                   <dd>{rightAnswer(q)}</dd>
                 </div>
               </dl>
-              {q.explanation &&
-                (q.question_type === 'nclex' ? (
-                  <NclexRationaleCard text={q.explanation} />
-                ) : (
-                  <p>{q.explanation}</p>
-                ))}
+              {q.explanation && <p>{q.explanation}</p>}
             </li>
           ))}
         </ol>

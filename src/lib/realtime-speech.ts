@@ -2,7 +2,7 @@ import 'server-only';
 import WebSocket from 'ws';
 import type { RealtimeClientEvent } from 'openai/resources/realtime/realtime';
 
-export const DEFAULT_REALTIME_TTS_MODEL = 'gpt-realtime-2.1-mini';
+const DEFAULT_REALTIME_TTS_MODEL = 'gpt-realtime-2.1-mini';
 const SAMPLE_RATE = 24_000;
 const MAX_AUDIO_BYTES = 4 * 1024 * 1024;
 const STORY_INSTRUCTIONS =
@@ -22,7 +22,7 @@ type SpeechOptions = {
   timeoutMs?: number;
 };
 
-export function realtimeVoice(voiceId: unknown) {
+function realtimeVoice(voiceId: unknown) {
   return voiceId === 'woman' ? 'coral' : voiceId === 'male' ? 'cedar' : 'alloy';
 }
 
