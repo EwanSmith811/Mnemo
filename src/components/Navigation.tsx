@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { signOut } from 'next-auth/react';
 import { useSyncExternalStore } from 'react';
 import { Icon } from './ui';
 import { Wordmark } from './Logo';
@@ -71,6 +72,7 @@ function ThemeToggle() {
 
 export default function Navigation() {
   const pathname = usePathname();
+  const signingIn = pathname === '/sign-in';
   const [section, documentId] = pathname.split('/').filter(Boolean);
   const inStudy =
     !!documentId && STUDY_TOOLS.some(([route]) => route === section);
@@ -81,21 +83,36 @@ export default function Navigation() {
       </a>
       <header className="site-header">
         <nav className="site-navigation" aria-label="Main navigation">
-          <Link href="/" aria-label="Mnemo home">
+          {signingIn ? (
             <Wordmark />
-          </Link>
+          ) : (
+            <Link href="/" aria-label="Mnemo home">
+              <Wordmark />
+            </Link>
+          )}
           <div className="site-navigation-end">
-            <Link
-              href="/#library"
-              className="nav-link"
-              aria-current={pathname === '/' ? 'page' : undefined}
-            >
-              Library
-            </Link>
-            <Link href="/#upload" className="nav-link nav-link-cta">
-              <Icon name="plus" size={15} />
-              New deck
-            </Link>
+            {!signingIn && (
+              <>
+                <Link
+                  href="/#library"
+                  className="nav-link"
+                  aria-current={pathname === '/' ? 'page' : undefined}
+                >
+                  Library
+                </Link>
+                <Link href="/#upload" className="nav-link nav-link-cta">
+                  <Icon name="plus" size={15} />
+                  New deck
+                </Link>
+                <button
+                  type="button"
+                  className="nav-link sign-out"
+                  onClick={() => void signOut({ callbackUrl: '/sign-in' })}
+                >
+                  Sign out
+                </button>
+              </>
+            )}
             <ThemeToggle />
           </div>
         </nav>

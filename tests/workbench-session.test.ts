@@ -2,11 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
-import { NextRequest } from 'next/server';
+import { ownerRequests } from './owner-request';
 import { database, Query } from '../src/lib/database';
 import { GET, POST } from '../src/app/api/workbench/[documentId]/session/route';
 import type { LearningSession } from '../src/lib/workbench-learning';
 test('saved learning sessions enforce attempts, preserve hints, reject stale tabs, and schedule review', async (t) => {
+  const ownerRequest = await ownerRequests(t);
   const pg = new PGlite();
   t.after(() => pg.close());
   t.mock.method(console, 'error', () => {});
@@ -52,7 +53,7 @@ test('saved learning sessions enforce attempts, preserve hints, reject stale tab
   const context = { params: Promise.resolve({ documentId: id }) };
   const get = () =>
     GET(
-      new NextRequest('http://localhost/api/session?group=Recovery'),
+      ownerRequest('http://localhost/api/session?group=Recovery'),
       context,
     );
   const initial = (await (await get()).json()) as LearningSession;
@@ -63,7 +64,7 @@ test('saved learning sessions enforce attempts, preserve hints, reject stale tab
     extra: Record<string, unknown> = {},
   ) =>
     POST(
-      new NextRequest('http://localhost/api/session', {
+      ownerRequest('http://localhost/api/session', {
         method: 'POST',
         body: JSON.stringify({
           group: 'Recovery',

@@ -1,3 +1,4 @@
+import { withOwner } from '@/lib/owner';
 import { NextRequest, NextResponse } from 'next/server';
 import { database } from '@/lib/database';
 import { readDeck } from '@/lib/read-deck';
@@ -24,7 +25,7 @@ async function clearAbandoned() {
  * Reads one deck of a multi-deck study set. Each file gets its own request so
  * none exceeds the hosting body limit; /api/upload then builds the set.
  */
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     if (!process.env.DATABASE_URL)
       return NextResponse.json(
@@ -76,3 +77,5 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const POST = withOwner(handlePOST);

@@ -1,3 +1,4 @@
+import { withOwner } from '@/lib/owner';
 import { NextRequest, NextResponse } from 'next/server';
 import { database } from '@/lib/database';
 import type { QuestionType } from '@/types';
@@ -11,7 +12,7 @@ interface SubmittedAnswer {
   typed_answer: string;
 }
 
-export async function POST(
+async function handlePOST(
   request: NextRequest,
   { params }: { params: Promise<{ documentId: string }> },
 ) {
@@ -106,3 +107,5 @@ export async function POST(
     answers: gradedAnswers,
   });
 }
+
+export const POST = withOwner(handlePOST);

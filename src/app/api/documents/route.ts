@@ -1,7 +1,8 @@
+import { withOwner } from '@/lib/owner';
 import { NextResponse } from 'next/server';
 import { database } from '@/lib/database';
 import { DOCUMENT_FIELDS } from '@/lib/document-fields';
-export async function GET() {
+async function handleGET() {
   const { data, error } = await database
     .from('documents')
     .select(DOCUMENT_FIELDS)
@@ -17,3 +18,5 @@ export async function GET() {
     );
   return NextResponse.json(data);
 }
+
+export const GET = withOwner(handleGET);

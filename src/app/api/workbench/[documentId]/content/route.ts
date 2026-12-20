@@ -1,3 +1,4 @@
+import { withOwner } from '@/lib/owner';
 export const maxDuration = 300;
 import { NextRequest, NextResponse } from 'next/server';
 import { database } from '@/lib/database';
@@ -332,7 +333,7 @@ ${docContext ? `Document context (from "${doc?.filename}"):\n${docContext}` : ''
 // Share concurrent renders/retries on this server; the existing unique key also
 // protects persistence if separate server instances finish simultaneously.
 const preparing = new Map<string, Promise<{ status: number; body: unknown }>>();
-export async function GET(
+async function handleGET(
   request: NextRequest,
   context: { params: Promise<{ documentId: string }> },
 ) {
@@ -356,7 +357,7 @@ export async function GET(
   const result = await pending;
   return NextResponse.json(result.body, { status: result.status });
 }
-export async function POST() {
+async function handlePOST() {
   return NextResponse.json(
     {
       error:
@@ -365,3 +366,6 @@ export async function POST() {
     { status: 410 },
   );
 }
+
+export const GET = withOwner(handleGET);
+export const POST = withOwner(handlePOST);

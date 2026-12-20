@@ -1,3 +1,4 @@
+import { withOwner } from '@/lib/owner';
 export const maxDuration = 300;
 import { NextRequest, NextResponse } from 'next/server';
 import { database } from '@/lib/database';
@@ -7,7 +8,7 @@ import {
   MAX_GENERATION_BATCH_SIZE,
 } from '@/lib/generate-content';
 
-export async function POST(
+async function handlePOST(
   request: NextRequest,
   { params }: { params: Promise<{ documentId: string }> },
 ) {
@@ -121,3 +122,5 @@ export async function POST(
     );
   }
 }
+
+export const POST = withOwner(handlePOST);

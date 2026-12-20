@@ -141,10 +141,19 @@ a:hover .wordmark svg {
   transform: scaleX(1);
 }
 @media (max-width: 640px) {
-  .nav-link:not(.nav-link-cta) {
+  .nav-link:not(.nav-link-cta, .sign-out) {
     display: none;
+  }
+  .nav-link {
+    padding: 0 8px;
+    white-space: nowrap;
   }
   .wordmark {
     font-size: 22px;
+  }
+}
+@media (max-width: 390px) {
+  .site-navigation .wordmark span {
+    display: none;
   }
 }

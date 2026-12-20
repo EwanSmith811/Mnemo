@@ -1,8 +1,9 @@
+import { withOwner } from '@/lib/owner';
 import { NextRequest, NextResponse } from 'next/server';
 import { database } from '@/lib/database';
 import { DOCUMENT_FIELDS } from '@/lib/document-fields';
 
-export async function DELETE(
+async function handleDELETE(
   _request: NextRequest,
   { params }: { params: Promise<{ documentId: string }> },
 ) {
@@ -22,7 +23,7 @@ export async function DELETE(
   return NextResponse.json({ success: true });
 }
 
-export async function GET(
+async function handleGET(
   _request: NextRequest,
   { params }: { params: Promise<{ documentId: string }> },
 ) {
@@ -41,3 +42,6 @@ export async function GET(
     return NextResponse.json({ error: 'Document not found.' }, { status: 404 });
   return NextResponse.json(data);
 }
+
+export const DELETE = withOwner(handleDELETE);
+export const GET = withOwner(handleGET);

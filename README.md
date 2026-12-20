@@ -20,7 +20,24 @@ npm ci
 cp .env.example .env.local
 ```
 
-Set these **server-only** values in `.env.local`:
+## Google sign-in
+
+Mnemo has one private library. Google must verify the email and it must match
+`MNEMO_OWNER_EMAIL`. Missing credentials do not grant guest access. Sessions
+use encrypted NextAuth cookies and require no new database tables.
+
+Set the five server-only sign-in variables in [.env.example](.env.example)
+in your local `.env.local` or in your deployment's environment.
+Use a Google Web application client with the exact redirect URI
+`${NEXTAUTH_URL}/api/auth/callback/google`. Set `NEXTAUTH_URL` to the origin
+without a trailing slash. For local sign-in, use a separate test client and
+`http://localhost:3000`. Use a separate random `NEXTAUTH_SECRET` of at least
+32 random bytes for each environment. Keep client secrets out of Git.
+The app requests only `openid email`. Unit tests use isolated test sessions.
+
+## Study services
+
+Set these additional **server-only** values in `.env.local`:
 
 ```dotenv
 OPENAI_API_KEY=your_openai_api_key
@@ -36,7 +53,7 @@ npm run db:migrate
 npm run dev
 ```
 
-The UI can run without secrets, and the production build does not require a database. Saving documents and generating material require both credentials. The library shows a connection error until the database is configured.
+The production build does not require a database. Saving documents and generating material require both service credentials. The library shows a connection error until the database is configured.
 
 ## Shared database isolation
 

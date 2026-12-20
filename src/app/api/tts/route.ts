@@ -1,10 +1,11 @@
+import { withOwner } from '@/lib/owner';
 import { NextRequest, NextResponse } from 'next/server';
 import { generateRealtimeSpeech } from '@/lib/realtime-speech';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const { text, voiceId, style } = body ?? {};
   if (typeof text !== 'string' || !text.trim() || text.length > 4096) {
@@ -34,3 +35,5 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const POST = withOwner(handlePOST);

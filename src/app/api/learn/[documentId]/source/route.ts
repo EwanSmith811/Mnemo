@@ -1,3 +1,4 @@
+import { withOwner } from '@/lib/owner';
 import { NextRequest, NextResponse } from 'next/server';
 import { database } from '@/lib/database';
 import { convertPresentation, isStalePreview } from '@/lib/source-preview';
@@ -8,7 +9,7 @@ const partOf = (request: NextRequest) => {
   const part = Number(request.nextUrl.searchParams.get('part') ?? 0);
   return Number.isInteger(part) && part >= 0 && part < 10 ? part : 0;
 };
-export async function GET(request: NextRequest, context: Context) {
+async function handleGET(request: NextRequest, context: Context) {
   try {
     const { documentId } = await context.params;
     const row = await database
@@ -96,7 +97,7 @@ export async function GET(request: NextRequest, context: Context) {
     );
   }
 }
-export async function POST(request: NextRequest, context: Context) {
+async function handlePOST(request: NextRequest, context: Context) {
   try {
     const { documentId } = await context.params;
     const doc = await database
@@ -176,3 +177,6 @@ export async function POST(request: NextRequest, context: Context) {
     );
   }
 }
+
+export const GET = withOwner(handleGET);
+export const POST = withOwner(handlePOST);

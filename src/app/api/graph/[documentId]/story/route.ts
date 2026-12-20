@@ -1,3 +1,4 @@
+import { withOwner } from '@/lib/owner';
 import { NextRequest, NextResponse } from 'next/server';
 import { ai, AI_TEXT_OPTIONS } from '@/lib/ai';
 import { database } from '@/lib/database';
@@ -49,7 +50,7 @@ export const maxDuration = 120;
  * Streams memory riffs as NDJSON events (title, one bit per concept, encore)
  * so the reader and the narrator can start before every line is written.
  */
-export async function POST(
+async function handlePOST(
   request: NextRequest,
   { params }: { params: Promise<{ documentId: string }> },
 ) {
@@ -184,3 +185,5 @@ export async function POST(
     },
   });
 }
+
+export const POST = withOwner(handlePOST);

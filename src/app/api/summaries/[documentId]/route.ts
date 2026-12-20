@@ -1,8 +1,9 @@
+import { withOwner } from '@/lib/owner';
 import { NextRequest, NextResponse } from 'next/server';
 import { database } from '@/lib/database';
 import { MAX_GENERATED_TOPIC_SUMMARIES } from '@/lib/generate-content';
 
-export async function GET(
+async function handleGET(
   request: NextRequest,
   { params }: { params: Promise<{ documentId: string }> },
 ) {
@@ -21,7 +22,7 @@ export async function GET(
   return NextResponse.json(data);
 }
 
-export async function POST(
+async function handlePOST(
   request: NextRequest,
   { params }: { params: Promise<{ documentId: string }> },
 ) {
@@ -104,3 +105,6 @@ export async function POST(
 
   return NextResponse.json(insertedSummary, { status: 201 });
 }
+
+export const GET = withOwner(handleGET);
+export const POST = withOwner(handlePOST);

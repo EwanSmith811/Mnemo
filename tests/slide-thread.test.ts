@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
-import { NextRequest } from 'next/server';
+import { ownerRequests } from './owner-request';
 import { database, Query } from '../src/lib/database';
 import {
   GET,
   POST,
 } from '../src/app/api/learn/[documentId]/slides/[slideId]/route';
 test('slide threads preserve replies, replay retries, reject stale revisions and enforce document scope', async (t) => {
+  const ownerRequest = await ownerRequests(t);
   const pg = new PGlite();
   t.after(() => pg.close());
   process.env.OPENAI_API_KEY = 'test-only';
@@ -86,7 +87,7 @@ test('slide threads preserve replies, replay retries, reject stale revisions and
   const requestId = randomUUID();
   const post = (revision: number, id = requestId) =>
     POST(
-      new NextRequest('http://localhost/api/slides/test', {
+      ownerRequest('http://localhost/api/slides/test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -112,7 +113,7 @@ test('slide threads preserve replies, replay retries, reject stale revisions and
   assert.equal(stale.status, 409);
   assert.equal(calls, 1);
   const restored = await GET(
-    new NextRequest('http://localhost/api/slides/test'),
+    ownerRequest('http://localhost/api/slides/test'),
     context,
   );
   assert.deepEqual(
@@ -120,7 +121,7 @@ test('slide threads preserve replies, replay retries, reject stale revisions and
     saved.thread.messages,
   );
   const wrongDocument = await GET(
-    new NextRequest('http://localhost/api/slides/test'),
+    ownerRequest('http://localhost/api/slides/test'),
     {
       params: Promise.resolve({
         documentId: randomUUID(),

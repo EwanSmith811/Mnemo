@@ -1,3 +1,4 @@
+import { withOwner } from '@/lib/owner';
 import { NextRequest, NextResponse } from 'next/server';
 import { randomUUID } from 'node:crypto';
 import { database } from '@/lib/database';
@@ -27,7 +28,7 @@ async function load(context: Context) {
   if (!slide.data) return null;
   return slide.data;
 }
-export async function GET(_request: NextRequest, context: Context) {
+async function handleGET(_request: NextRequest, context: Context) {
   try {
     const slide = await load(context);
     if (!slide)
@@ -65,7 +66,7 @@ export async function GET(_request: NextRequest, context: Context) {
   }
 }
 /** Records walkthrough progress. Opening a slide never downgrades a rating. */
-export async function PATCH(request: NextRequest, context: Context) {
+async function handlePATCH(request: NextRequest, context: Context) {
   try {
     const body = await request.json().catch(() => null);
     if (body?.include === true) {
@@ -121,7 +122,7 @@ export async function PATCH(request: NextRequest, context: Context) {
     );
   }
 }
-export async function POST(request: NextRequest, context: Context) {
+async function handlePOST(request: NextRequest, context: Context) {
   try {
     const body = await request.json();
     if (!['explain', 'ask'].includes(body.action))
@@ -276,3 +277,7 @@ export async function POST(request: NextRequest, context: Context) {
     );
   }
 }
+
+export const GET = withOwner(handleGET);
+export const PATCH = withOwner(handlePATCH);
+export const POST = withOwner(handlePOST);

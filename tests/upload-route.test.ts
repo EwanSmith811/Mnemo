@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { NextRequest } from 'next/server';
+import { ownerRequests } from './owner-request';
 import { POST } from '../src/app/api/upload/route';
 import { database, Query } from '../src/lib/database';
 import { readUploadProgress } from '../src/lib/upload-progress';
@@ -15,6 +15,7 @@ const existing = {
 };
 
 test('duplicate upload routes reuse existing documents or reject in-progress work before any AI call', async (t) => {
+  const ownerRequest = await ownerRequests(t);
   const oldKey = process.env.OPENAI_API_KEY,
     oldDatabase = process.env.DATABASE_URL;
   process.env.OPENAI_API_KEY = 'test-only';
@@ -32,7 +33,7 @@ test('duplicate upload routes reuse existing documents or reject in-progress wor
     const form = new FormData();
     form.append('file', new Blob([bytes]), 'renamed.pps');
     if (mode) form.append('studyMode', mode);
-    return new NextRequest('http://localhost/api/upload', {
+    return ownerRequest('http://localhost/api/upload', {
       method: 'POST',
       body: form,
       headers: stream ? { accept: 'application/x-ndjson' } : {},

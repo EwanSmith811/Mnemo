@@ -1,7 +1,8 @@
+import { withOwner } from '@/lib/owner';
 import { NextRequest, NextResponse } from 'next/server';
 import { ai } from '@/lib/ai';
 export const maxDuration = 60;
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const form = await request.formData();
     const audio = form.get('audio');
@@ -31,3 +32,5 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const POST = withOwner(handlePOST);

@@ -1,10 +1,11 @@
+import { withOwner } from '@/lib/owner';
 export const maxDuration = 300;
 import { NextRequest, NextResponse } from 'next/server';
 import { database } from '@/lib/database';
 import { ai, AI_TEXT_OPTIONS } from '@/lib/ai';
 import { sanitizeGeneratedQuizQuestions } from '@/lib/generate-content';
 
-export async function POST(
+async function handlePOST(
   request: NextRequest,
   { params }: { params: Promise<{ documentId: string }> },
 ) {
@@ -179,3 +180,5 @@ Generate ${questionCount} new distinct questions from different angles of the ma
     );
   }
 }
+
+export const POST = withOwner(handlePOST);

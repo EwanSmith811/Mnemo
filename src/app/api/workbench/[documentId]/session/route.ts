@@ -1,3 +1,4 @@
+import { withOwner } from '@/lib/owner';
 import { NextRequest, NextResponse } from 'next/server';
 import { database } from '@/lib/database';
 import { gradePracticeAnswer } from '@/lib/workbench-grading';
@@ -61,7 +62,7 @@ async function load(documentId: string, group: string) {
   }
   return { session: session!, items };
 }
-export async function GET(request: NextRequest, { params }: Context) {
+async function handleGET(request: NextRequest, { params }: Context) {
   const group = request.nextUrl.searchParams.get('group');
   if (!validGroup(group))
     return NextResponse.json(
@@ -85,7 +86,7 @@ export async function GET(request: NextRequest, { params }: Context) {
     );
   }
 }
-export async function POST(request: NextRequest, { params }: Context) {
+async function handlePOST(request: NextRequest, { params }: Context) {
   try {
     const body = await request.json();
     const { group, action, revision } = body;
@@ -217,3 +218,6 @@ export async function POST(request: NextRequest, { params }: Context) {
     );
   }
 }
+
+export const GET = withOwner(handleGET);
+export const POST = withOwner(handlePOST);

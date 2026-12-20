@@ -1,4 +1,7 @@
 import { redirect } from 'next/navigation';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
+import { isOwnerEmail } from '@/lib/owner';
 import WorkbenchLesson from '@/components/WorkbenchLesson';
 import {
   validGroup,
@@ -11,6 +14,8 @@ export default async function Page({
 }: {
   params: Promise<{ documentId: string; group: string }>;
 }) {
+  const session = await getServerSession(authOptions);
+  if (!isOwnerEmail(session?.user?.email)) redirect('/sign-in');
   const { documentId, group } = await params;
   if (!validGroup(group)) redirect(`/workbench/${documentId}`);
   const { data, error } = await database

@@ -1,8 +1,9 @@
+import { withOwner } from '@/lib/owner';
 import { NextRequest, NextResponse } from 'next/server';
 import { database } from '@/lib/database';
 
 /** The latest attempt's score and missed questions, for "retry what you missed". */
-export async function GET(
+async function handleGET(
   _request: NextRequest,
   { params }: { params: Promise<{ documentId: string }> },
 ) {
@@ -28,3 +29,5 @@ export async function GET(
       .map((a) => a.question_id),
   });
 }
+
+export const GET = withOwner(handleGET);

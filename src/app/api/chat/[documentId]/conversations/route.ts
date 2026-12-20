@@ -1,8 +1,9 @@
+import { withOwner } from '@/lib/owner';
 import { NextRequest, NextResponse } from 'next/server';
 import { database } from '@/lib/database';
 
 // GET — list up to 10 most recent conversations for this document
-export async function GET(
+async function handleGET(
   _request: NextRequest,
   { params }: { params: Promise<{ documentId: string }> },
 ) {
@@ -33,7 +34,7 @@ export async function GET(
 }
 
 // POST — create or update a conversation, then evict LRU if > 10
-export async function POST(
+async function handlePOST(
   request: NextRequest,
   { params }: { params: Promise<{ documentId: string }> },
 ) {
@@ -107,7 +108,7 @@ export async function POST(
 }
 
 // DELETE — remove a specific conversation
-export async function DELETE(
+async function handleDELETE(
   request: NextRequest,
   { params }: { params: Promise<{ documentId: string }> },
 ) {
@@ -144,3 +145,7 @@ export async function DELETE(
     );
   }
 }
+
+export const GET = withOwner(handleGET);
+export const POST = withOwner(handlePOST);
+export const DELETE = withOwner(handleDELETE);

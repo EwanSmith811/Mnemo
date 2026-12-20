@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
-import { NextRequest } from 'next/server';
+import { ownerRequests } from './owner-request';
 import { database, Query } from '../src/lib/database';
 import {
   combineDecks,
@@ -73,6 +73,7 @@ test('one deck passes through unchanged; several are numbered across the set', (
 });
 
 test('decks are read one per request, then built into one set with a source per deck', async (t) => {
+  const ownerRequest = await ownerRequests(t);
   t.mock.method(console, 'error', () => {});
   const pg = new PGlite();
   t.after(() => pg.close());
@@ -98,7 +99,7 @@ test('decks are read one per request, then built into one set with a source per 
     const form = new FormData();
     form.append('file', new Blob([bytes]), name);
     const res = await SEND_PART(
-      new NextRequest('http://localhost/api/upload/parts', {
+      ownerRequest('http://localhost/api/upload/parts', {
         method: 'POST',
         body: form,
       }),
@@ -148,7 +149,7 @@ test('decks are read one per request, then built into one set with a source per 
     form.append('studyMode', 'engineers');
     form.append('parts', JSON.stringify(parts));
     const res = await UPLOAD(
-      new NextRequest('http://localhost/api/upload', {
+      ownerRequest('http://localhost/api/upload', {
         method: 'POST',
         body: form,
       }),

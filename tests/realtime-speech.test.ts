@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import { test, type TestContext } from 'node:test';
-import { NextRequest } from 'next/server';
+import { ownerRequests } from './owner-request';
 import { WebSocket, WebSocketServer } from 'ws';
 import { POST } from '../src/app/api/tts/route';
 import { generateRealtimeSpeech } from '../src/lib/realtime-speech';
@@ -126,6 +126,7 @@ test('a completed response with no audio is rejected', async (t) => {
 });
 
 test('timeouts are bounded and empty or malformed requests never reach the provider', async (t) => {
+  const ownerRequest = await ownerRequests(t);
   const { url } = await mockProvider(t, () => {});
   await assert.rejects(
     generateRealtimeSpeech(
@@ -140,7 +141,7 @@ test('timeouts are bounded and empty or malformed requests never reach the provi
     '{',
     JSON.stringify({ text: 'x'.repeat(4097) }),
   ]) {
-    const request = new NextRequest('http://localhost/api/tts', {
+    const request = ownerRequest('http://localhost/api/tts', {
       method: 'POST',
       body,
     });

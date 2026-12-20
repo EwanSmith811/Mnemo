@@ -1,9 +1,10 @@
+import { withOwner } from '@/lib/owner';
 import { NextRequest, NextResponse } from 'next/server';
 import { database } from '@/lib/database';
 import { calculateSM2, ratingToQuality } from '@/lib/spaced-repetition';
 import type { ReviewRating } from '@/types';
 
-export async function PUT(
+async function handlePUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -58,3 +59,5 @@ export async function PUT(
 
   return NextResponse.json(updated);
 }
+
+export const PUT = withOwner(handlePUT);

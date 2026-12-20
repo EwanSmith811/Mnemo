@@ -1,7 +1,8 @@
+import { withOwner } from '@/lib/owner';
 import { NextRequest, NextResponse } from 'next/server';
 import { database } from '@/lib/database';
 
-export async function GET(
+async function handleGET(
   request: NextRequest,
   { params }: { params: Promise<{ documentId: string }> },
 ) {
@@ -43,3 +44,5 @@ export async function GET(
 
   return NextResponse.json(cleaned);
 }
+
+export const GET = withOwner(handleGET);

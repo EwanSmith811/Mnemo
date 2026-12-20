@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
-import { NextRequest } from 'next/server';
+import { ownerRequests } from './owner-request';
 import { database, Query } from '../src/lib/database';
 import { PATCH } from '../src/app/api/learn/[documentId]/slides/[slideId]/route';
 import {
@@ -68,6 +68,7 @@ test('a large review backlog interrupts the walkthrough; older uploads read summ
 });
 
 test('slide progress never downgrades a rating and stays scoped to its document', async (t) => {
+  const ownerRequest = await ownerRequests(t);
   const pg = new PGlite();
   t.after(() => pg.close());
   for (const file of [
@@ -107,7 +108,7 @@ test('slide progress never downgrades a rating and stays scoped to its document'
   };
   const patch = async (status: string, ctx = context) => {
     const res = await PATCH(
-      new NextRequest('http://localhost/api/learn/test', {
+      ownerRequest('http://localhost/api/learn/test', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status }),

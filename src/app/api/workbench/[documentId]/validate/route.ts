@@ -1,5 +1,6 @@
+import { withOwner } from '@/lib/owner';
 import { NextResponse } from 'next/server';
-export async function POST() {
+async function handlePOST() {
   return NextResponse.json(
     {
       error:
@@ -8,3 +9,5 @@ export async function POST() {
     { status: 410 },
   );
 }
+
+export const POST = withOwner(handlePOST);

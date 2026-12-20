@@ -1,3 +1,4 @@
+import { withOwner } from '@/lib/owner';
 import { storeDocumentSource } from '@/lib/source-preview';
 import { NextRequest, NextResponse } from 'next/server';
 import { database } from '@/lib/database';
@@ -269,7 +270,7 @@ async function prepareUpload(
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   if (!request.headers.get('accept')?.includes('application/x-ndjson'))
     return prepareUpload(request, () => {});
 
@@ -318,3 +319,5 @@ export async function POST(request: NextRequest) {
     },
   });
 }
+
+export const POST = withOwner(handlePOST);

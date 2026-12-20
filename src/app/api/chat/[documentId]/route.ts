@@ -1,3 +1,4 @@
+import { withOwner } from '@/lib/owner';
 import { NextRequest, NextResponse } from 'next/server';
 import { database } from '@/lib/database';
 import { isStudyMessages } from '@/lib/request-validation';
@@ -8,7 +9,7 @@ interface ChatMessage {
   content: string;
 }
 
-export async function POST(
+async function handlePOST(
   request: NextRequest,
   { params }: { params: Promise<{ documentId: string }> },
 ) {
@@ -111,3 +112,5 @@ INSTRUCTIONS:
     );
   }
 }
+
+export const POST = withOwner(handlePOST);

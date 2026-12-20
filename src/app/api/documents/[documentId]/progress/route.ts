@@ -1,3 +1,4 @@
+import { withOwner } from '@/lib/owner';
 import { NextRequest, NextResponse } from 'next/server';
 import { database } from '@/lib/database';
 import { loadDocumentSlides } from '@/lib/slide-store';
@@ -5,7 +6,7 @@ import type { DocumentSlide } from '@/lib/document-slides';
 import { resumeIndex, type StudyProgress } from '@/lib/study-plan';
 import { workbenchGroups } from '@/lib/workbench-learning';
 
-export async function GET(
+async function handleGET(
   _request: NextRequest,
   { params }: { params: Promise<{ documentId: string }> },
 ) {
@@ -107,3 +108,5 @@ export async function GET(
     );
   }
 }
+
+export const GET = withOwner(handleGET);

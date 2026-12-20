@@ -1,3 +1,4 @@
+import { withOwner } from '@/lib/owner';
 import { NextRequest } from 'next/server';
 import { database } from '@/lib/database';
 import { isStudyMessages } from '@/lib/request-validation';
@@ -10,7 +11,7 @@ interface Message {
   content: string;
 }
 
-export async function POST(
+async function handlePOST(
   request: NextRequest,
   { params }: { params: Promise<{ documentId: string }> },
 ) {
@@ -168,3 +169,5 @@ ROLE & RULES:
     );
   }
 }
+
+export const POST = withOwner(handlePOST);
